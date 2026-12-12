@@ -62,7 +62,11 @@ nav button.on{background:var(--panel2);color:var(--text);border-color:var(--acc)
 .prow button{min-height:44px}
 .runbtn{background:var(--acc);color:var(--acc-ink);font-weight:800}
 .steps{display:grid;gap:6px;margin:10px 0}
-.srow{display:grid;grid-template-columns:1fr 84px 84px 40px 40px 40px;gap:6px;align-items:center}
+.srow{display:grid;grid-template-columns:1fr 70px 70px 56px 34px 34px 34px;gap:6px;align-items:center}
+.incrow{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:8px;align-items:center;margin-top:10px}
+.inc{text-align:center;font-size:48px;font-weight:800;line-height:1}
+.inc small{font-size:20px;color:var(--mute)}
+#lastcmd{text-align:center;font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);min-height:16px;margin-top:8px}
 .srow input{width:100%}
 .srow button{min-height:40px;padding:0}
 .hint{color:var(--mute);font-size:13px}
@@ -82,7 +86,9 @@ nav button.on{background:var(--panel2);color:var(--text);border-color:var(--acc)
 .bar{height:10px;background:var(--panel2);border-radius:6px;overflow:hidden;margin:16px 0 6px}
 .bar i{display:block;height:100%;background:var(--acc);width:0%}
 #runner .ctrl{margin-top:auto;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-#runner .adj{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+#runner .adj{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin-bottom:8px}
+#runner .adj button{font-size:17px}
+#runner.cool .phase{color:var(--ok)}
 
 /* logg */
 #log{font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;background:#07080a;border-radius:12px;padding:10px;height:300px;overflow:auto;white-space:pre-wrap;word-break:break-all}
@@ -125,6 +131,15 @@ nav button.on{background:var(--panel2);color:var(--text);border-color:var(--acc)
         <button class="step" data-d="0.5">+0,5</button>
         <button class="step" data-d="1">+1</button>
       </div>
+      <div id="lastcmd"></div>
+    </div>
+    <div class="card">
+      <div class="label">Lutning</div>
+      <div class="incrow">
+        <button class="step" data-i="-1">−1 %</button>
+        <div class="inc num"><span id="incline">0</span><small> %</small></div>
+        <button class="step" data-i="1">+1 %</button>
+      </div>
     </div>
     <div class="card">
       <div class="row" style="margin-bottom:10px"><div class="label">Snabbval</div><span class="hint" style="text-align:right">Håll inne för att ändra</span></div>
@@ -146,9 +161,10 @@ nav button.on{background:var(--panel2);color:var(--text);border-color:var(--acc)
     <div class="card" id="editor" style="display:none">
       <div class="label">Redigera pass</div>
       <input id="pname" placeholder="Namn på passet" style="width:100%;margin:10px 0">
-      <div class="srow hint"><span>Steg</span><span>Tid (m:ss)</span><span>km/h</span><span></span><span></span><span></span></div>
+      <div class="srow hint"><span>Steg</span><span>Tid</span><span>km/h</span><span>Lutn %</span><span></span><span></span><span></span></div>
       <div class="steps" id="steps"></div>
       <div class="row"><button id="btnAddStep">+ Lägg till steg</button></div>
+      <div class="row" style="margin-top:8px"><label>Lutning på alla steg (%)<input id="allInc" type="number" step="1" min="0" value="1" inputmode="numeric"></label><button id="btnAllInc" style="align-self:end">Sätt på alla</button></div>
 
       <div class="card" style="background:var(--panel2);margin-top:12px">
         <div class="label" style="margin-bottom:8px">Lägg till intervallblock</div>
@@ -180,6 +196,9 @@ nav button.on{background:var(--panel2);color:var(--text);border-color:var(--acc)
         <select id="sProto"><option value="auto">Auto</option><option value="fitshow">FitShow (FFF0)</option><option value="ffe0">FFE0-variant</option><option value="ftms">FTMS (standard)</option></select></div>
       <div class="set"><label for="sDelay">Väntetid efter start (s)<br><span class="hint">Bandets nedräkning innan fart skickas</span></label><input id="sDelay" type="number" min="0" max="15" value="4"></div>
       <div class="set"><label for="sMax">Maxfart (km/h)</label><input id="sMax" type="number" step="0.5" value="18"></div>
+      <div class="set"><label for="sMaxInc">Maxlutning (%)</label><input id="sMaxInc" type="number" step="1" value="12"></div>
+      <div class="set"><label for="sCoolT">Nedvarvning efter pass (s)<br><span class="hint">Bandet går i gångfart innan det stannar. 0 = stoppa direkt</span></label><input id="sCoolT" type="number" min="0" max="900" value="60"></div>
+      <div class="set"><label for="sCoolV">Gångfart vid nedvarvning (km/h)</label><input id="sCoolV" type="number" step="0.5" value="5"></div>
       <div class="set"><label for="sBeep">Pip 3-2-1 före byte</label><input id="sBeep" type="checkbox" checked></div>
       <div class="set"><label for="sDemo">Demoläge (inget band)</label><input id="sDemo" type="checkbox"></div>
     </div>
@@ -205,8 +224,10 @@ nav button.on{background:var(--panel2);color:var(--text);border-color:var(--acc)
   <div class="hint num" id="rStepNo" style="text-align:center"></div>
   <div class="ctrl" style="margin-top:auto">
     <div style="grid-column:1/-1" class="adj">
-      <button class="step" id="rMinus">−0,5 detta steg</button>
-      <button class="step" id="rPlus">+0,5 detta steg</button>
+      <button class="step" id="rMinus">−0,5 km/h</button>
+      <button class="step" id="rPlus">+0,5 km/h</button>
+      <button class="step" id="rIncMinus">−1 %</button>
+      <button class="step" id="rIncPlus">+1 %</button>
     </div>
     <button id="rPause">Paus</button>
     <button id="rSkip">Nästa ▸</button>
@@ -230,11 +251,11 @@ const hex = u8 => [...u8].map(b=>b.toString(16).padStart(2,'0').toUpperCase()).j
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
 
 /* ---------- inställningar ---------- */
-const S = Object.assign({proto:'auto', delay:4, max:18, beep:true, demo:false}, store.get('settings',{}));
+const S = Object.assign({proto:'auto', delay:4, max:18, maxInc:12, coolT:60, coolV:5, beep:true, demo:false}, store.get('settings',{}));
 function bindSettings(){
-  $('#sProto').value=S.proto; $('#sDelay').value=S.delay; $('#sMax').value=S.max; $('#sBeep').checked=S.beep; $('#sDemo').checked=S.demo;
-  const save=()=>{ S.proto=$('#sProto').value; S.delay=+$('#sDelay').value||0; S.max=+$('#sMax').value||18; S.beep=$('#sBeep').checked; S.demo=$('#sDemo').checked; store.set('settings',S); };
-  ['#sProto','#sDelay','#sMax','#sBeep','#sDemo'].forEach(id=>$(id).addEventListener('change',save));
+  $('#sProto').value=S.proto; $('#sDelay').value=S.delay; $('#sMax').value=S.max; $('#sMaxInc').value=S.maxInc; $('#sCoolT').value=S.coolT; $('#sCoolV').value=S.coolV; $('#sBeep').checked=S.beep; $('#sDemo').checked=S.demo;
+  const save=()=>{ S.proto=$('#sProto').value; S.delay=+$('#sDelay').value||0; S.max=+$('#sMax').value||18; S.maxInc=+$('#sMaxInc').value||0; S.coolT=Math.max(0,+$('#sCoolT').value||0); S.coolV=+$('#sCoolV').value||5; S.beep=$('#sBeep').checked; S.demo=$('#sDemo').checked; store.set('settings',S); };
+  ['#sProto','#sDelay','#sMax','#sMaxInc','#sCoolT','#sCoolV','#sBeep','#sDemo'].forEach(id=>$(id).addEventListener('change',save));
 }
 
 /* ---------- logg ---------- */
@@ -254,14 +275,14 @@ function fsFrame(cmd, d1=0, d2=0){
 }
 const PROTOS = {
   fitshow:{ name:'FitShow (FFF0)', svc:0xfff0, w:0xfff2, n:0xfff1,
-    start:()=>[fsFrame(0x01)], stop:()=>[fsFrame(0x03)], speed:v=>[fsFrame(0x02, Math.round(v*10), 0)] },
+    start:()=>[fsFrame(0x01)], stop:()=>[fsFrame(0x03)], target:(v,inc)=>[fsFrame(0x02, Math.round(v*10), Math.round(inc))] },
   ffe0:{ name:'FitShow (FFE0)', svc:0xffe0, w:0xffe1, n:0xffe1,
-    start:()=>[fsFrame(0x01)], stop:()=>[fsFrame(0x03)], speed:v=>[fsFrame(0x02, Math.round(v*10), 0)] },
+    start:()=>[fsFrame(0x01)], stop:()=>[fsFrame(0x03)], target:(v,inc)=>[fsFrame(0x02, Math.round(v*10), Math.round(inc))] },
   ftms:{ name:'FTMS', svc:0x1826, w:0x2ad9, n:0x2acd,
     init:()=>[new Uint8Array([0x00])],                                // request control
     start:()=>[new Uint8Array([0x07])],
     stop:()=>[new Uint8Array([0x08,0x01])],
-    speed:v=>{ const x=Math.round(v*100); return [new Uint8Array([0x02, x&0xFF, (x>>8)&0xFF])]; } }
+    target:(v,inc)=>{ const x=Math.round(v*100), y=Math.round(inc*10)&0xFFFF; return [new Uint8Array([0x02, x&0xFF, (x>>8)&0xFF]), new Uint8Array([0x03, y&0xFF, (y>>8)&0xFF])]; } }
 };
 
 /* ---------- BLE ---------- */
@@ -340,12 +361,22 @@ async function beltStop(){
   running=false;
   if(BT.connected) for(const f of BT.proto.stop()) await send(f);
 }
-async function setSpeed(v){
-  v=clamp(v);
-  if(BT.connected && running) for(const f of BT.proto.speed(v)) await send(f);
+let curInc = store.get('incline',0);
+const clampInc=i=>Math.min(S.maxInc, Math.max(0, Math.round(i)));
+// Skickar alltid fart OCH lutning – FitShow har båda i samma kommando, så lutningen nollställs annars
+async function setTarget(v, inc=curInc){
+  v=clamp(v); curInc=clampInc(inc); store.set('incline',curInc);
+  if(BT.connected && running){
+    const frames=BT.proto.target(v,curInc);
+    $('#lastcmd').textContent=`Skickat: ${kmh(v)} km/h · ${curInc} %  →  ${frames.map(hex).join(' | ')}`;
+    for(const f of frames) await send(f);
+  }
   if(S.demo) showActual(v);
+  renderIncline();
   return v;
 }
+const setSpeed=v=>setTarget(v);
+function renderIncline(){ $('#incline').textContent=curInc; }
 
 /* ---------- manuell ---------- */
 let target = store.get('target',10), sendT=null;
@@ -359,6 +390,11 @@ function changeTarget(v, now=false){
   if(running) sendT=setTimeout(()=>setSpeed(target), now?0:350);   // samla snabba tryck
 }
 document.querySelectorAll('.step[data-d]').forEach(b=>b.addEventListener('click',()=>changeTarget(target + +b.dataset.d)));
+let incT=null;
+document.querySelectorAll('.step[data-i]').forEach(b=>b.addEventListener('click',()=>{
+  curInc=clampInc(curInc + +b.dataset.i); store.set('incline',curInc); renderIncline();
+  clearTimeout(incT); if(running) incT=setTimeout(()=>setTarget(target),350);
+}));
 
 let presets = store.get('presets',[8,10,12,14,16]);
 function renderPresets(){
@@ -390,6 +426,14 @@ const DEFAULTS=[
   nsa('nsa-korta','NSA korta 13.8',10,180,13.8,45),
   nsa('nsa-mellan','NSA mellan 13.6',6,300,13.6,45),
   nsa('nsa-langa','NSA långa 13.2',3,600,13.2,60),
+  nsa('ingar-1000','1000 ingar 15.0',5,240,15.0,75),
+  {id:'bakken-4515',name:'Bakken 45/15 (4×5)',steps:[
+    {n:'Uppvärmning',t:0,v:9},
+    ...[14.0,14.3,14.6,15.0].flatMap((v,set)=>[
+      ...Array.from({length:5},(_,r)=>[{n:`Set ${set+1} · drag ${r+1}/5`,t:45,v},{n:'Vila',t:15,v:10}]).flat().slice(0,-1),
+      ...(set<3?[{n:'Setvila (lugn jogg)',t:75,v:9}]:[])
+    ]),
+    {n:'Nedjogg',t:0,v:8}]},
   {id:'p1',name:'Tröskel 6×3 min',steps:[{n:'Uppvärmning',t:600,v:9},...Array.from({length:6},(_,i)=>[{n:'Drag '+(i+1),t:180,v:14},{n:'Vila',t:60,v:10}]).flat(),{n:'Nedjogg',t:300,v:8}]},
   {id:'p2',name:'Fartlek 10×1 min',steps:[{n:'Uppvärmning',t:480,v:9},...Array.from({length:10},(_,i)=>[{n:'Drag '+(i+1),t:60,v:16},{n:'Vila',t:60,v:10}]).flat(),{n:'Nedjogg',t:300,v:8}]},
   {id:'p3',name:'Pyramid 1-2-3-2-1',steps:[{n:'Uppvärmning',t:480,v:9},{n:'1 min',t:60,v:15},{n:'Vila',t:60,v:10},{n:'2 min',t:120,v:14.5},{n:'Vila',t:90,v:10},{n:'3 min',t:180,v:14},{n:'Vila',t:90,v:10},{n:'2 min',t:120,v:14.5},{n:'Vila',t:90,v:10},{n:'1 min',t:60,v:15.5},{n:'Nedjogg',t:300,v:8}]}
@@ -428,8 +472,9 @@ function renderSteps(){
   const c=$('#steps'); c.innerHTML='';
   editing.steps.forEach((s,i)=>{
     const r=document.createElement('div'); r.className='srow';
-    r.innerHTML=`<input class="sn"><input class="st num"><input class="sv num" type="number" step="0.1" inputmode="decimal"><button class="up">↑</button><button class="dn">↓</button><button class="rm">✕</button>`;
-    r.querySelector('.sn').value=s.n; r.querySelector('.st').value=fmtStep(s.t); r.querySelector('.st').placeholder='Lap'; r.querySelector('.sv').value=s.v;
+    r.innerHTML=`<input class="sn"><input class="st num"><input class="sv num" type="number" step="0.1" inputmode="decimal"><input class="si num" type="number" step="1" min="0" inputmode="numeric" placeholder="–"><button class="up">↑</button><button class="dn">↓</button><button class="rm">✕</button>`;
+    r.querySelector('.sn').value=s.n; r.querySelector('.st').value=fmtStep(s.t); r.querySelector('.st').placeholder='Lap'; r.querySelector('.sv').value=s.v; r.querySelector('.si').value=(s.i??'');
+    r.querySelector('.si').onchange=e=>{ const raw=e.target.value.trim(); if(raw===''){ delete s.i; } else { s.i=clampInc(+raw); e.target.value=s.i; } };
     r.querySelector('.sn').oninput=e=>s.n=e.target.value;
     r.querySelector('.st').onchange=e=>{ const raw=e.target.value.trim().toLowerCase(); s.t=(!raw||raw==='lap')?0:Math.max(5,parseT(raw)); e.target.value=fmtStep(s.t); sum(); };
     r.querySelector('.sv').onchange=e=>{ s.v=clamp(+e.target.value); e.target.value=s.v; };
@@ -447,6 +492,7 @@ $('#btnGen').onclick=()=>{
   for(let i=0;i<n;i++){ editing.steps.push({n:'Drag '+(i+1),t:wt,v:ws}); if(rt>0) editing.steps.push({n:'Vila',t:rt,v:rs}); }
   renderSteps();
 };
+$('#btnAllInc').onclick=()=>{ const v=clampInc(+$('#allInc').value); editing.steps.forEach(s=>s.i=v); renderSteps(); toast('Lutning '+v+' % på alla steg'); };
 $('#btnNew').onclick=()=>openEditor(null);
 $('#btnCancel').onclick=()=>{ $('#editor').style.display='none'; editing=null; };
 $('#btnSave').onclick=()=>{
@@ -490,9 +536,15 @@ const Run = {
   },
   enter(i){
     this.i=i; const s=this.p.steps[i]; this.stepStart=Date.now(); this.stepEnd=Date.now()+s.t*1000; this.lastBeep=-1;
-    setSpeed(s.v); beep(1100,250); buzz([200]); this.tick();
+    setTarget(s.v, s.i ?? curInc); beep(1100,250); buzz([200]); this.tick();
   },
   tick(){
+    if(this.cooling){
+      const left=(this.coolEnd-Date.now())/1000;
+      if(left<=0) return this.stop();
+      $('#rCount').textContent=fmt(left);
+      return;
+    }
     if(!this.active || this.paused || this.starting) return;
     const s=this.p.steps[this.i];
     if(!s.t){ this.show(null,null,(Date.now()-this.stepStart)/1000); return; }
@@ -510,7 +562,7 @@ const Run = {
     if(elapsed!=null){
       $('#rPhase').textContent=s.n; $('#rPhase').className='phase rest';
       $('#rCount').textContent=fmt(elapsed);
-      $('#rSpeed').textContent=kmh(s.v)+' km/h';
+      $('#rSpeed').textContent=kmh(s.v)+' km/h · '+curInc+' %';
       $('#rNext').textContent= nx ? `Tryck Nästa ▸ när du är klar · sedan ${nx.n} @ ${kmh(nx.v)} km/h` : 'Tryck Nästa ▸ för att avsluta';
       $('#rBar').style.width='100%';
       $('#rStepNo').textContent=`Steg ${this.i+1} av ${this.p.steps.length}`;
@@ -525,7 +577,7 @@ const Run = {
     }
     $('#rPhase').textContent=s.n; $('#rPhase').className='phase '+(isRest(s)?'rest':'work');
     $('#rCount').textContent=fmt(left);
-    $('#rSpeed').textContent=kmh(s.v)+' km/h';
+    $('#rSpeed').textContent=kmh(s.v)+' km/h · '+curInc+' %';
     $('#rNext').textContent= nx ? `Nästa: ${nx.n} · ${fmtStep(nx.t)} @ ${kmh(nx.v)} km/h` : 'Sista steget!';
     $('#rBar').style.width=(100*(1-left/s.t))+'%';
     $('#rStepNo').textContent=`Steg ${this.i+1} av ${this.p.steps.length}`;
@@ -543,19 +595,37 @@ const Run = {
     }
   },
   skip(){ if(this.active && !this.paused && !this.starting){ if(this.i+1<this.p.steps.length) this.enter(this.i+1); else this.finish(); } },
-  adjust(d){ if(!this.active || this.starting) return; const s=this.p.steps[this.i]; s.v=clamp(s.v+d); setSpeed(s.v); this.tick(); },
-  finish(){ beep(1300,400); buzz([200,100,200]); this.stop(); toast('Passet är klart – bra jobbat!'); },
+  adjust(d){ if(!this.active || this.starting || this.cooling) return; const s=this.p.steps[this.i]; s.v=clamp(s.v+d); setTarget(s.v); this.tick(); },
+  adjustInc(d){ if(!this.active || this.starting || this.cooling) return; const s=this.p.steps[this.i]; s.i=clampInc(curInc+d); setTarget(s.v, s.i); this.tick(); },
+  finish(){
+    beep(1300,400); buzz([200,100,200]);
+    if(!S.coolT){ this.stop(); toast('Passet är klart – bra jobbat!'); return; }
+    // Nedvarvning: gångfart, lutning 0, sedan stopp
+    this.cooling=true; this.coolEnd=Date.now()+S.coolT*1000;
+    setTarget(S.coolV, 0);
+    $('#runner').classList.add('cool');
+    $('#rPhase').textContent='Klart! Nedvarvning'; $('#rPhase').className='phase';
+    $('#rSpeed').textContent=kmh(S.coolV)+' km/h · 0 %';
+    $('#rNext').textContent='Bandet stannar när tiden är slut';
+    $('#rBar').style.width='100%'; $('#rStepNo').textContent=''; $('#rLeft').textContent='Passet klart 🎉';
+    $('#rPause').textContent='+1 min'; $('#rSkip').textContent='Stoppa nu';
+    this.tick();
+  },
   stop(){
-    this.active=false; this.starting=false; clearInterval(this.timer); beltStop();
-    $('#runner').classList.remove('on'); $('#rPause').textContent='Paus';
+    const wasCooling=this.cooling;
+    this.active=false; this.starting=false; this.cooling=false; clearInterval(this.timer); beltStop();
+    $('#runner').classList.remove('on','cool'); $('#rPause').textContent='Paus'; $('#rSkip').textContent='Nästa ▸';
+    if(wasCooling) toast('Passet är klart – bra jobbat!');
     if(wl){ wl.release().catch(()=>{}); wl=null; }
   }
 };
-$('#rPause').onclick=()=>Run.pause();
-$('#rSkip').onclick=()=>Run.skip();
+$('#rPause').onclick=()=>{ if(Run.cooling){ Run.coolEnd+=60000; Run.tick(); } else Run.pause(); };
+$('#rSkip').onclick=()=>{ if(Run.cooling) Run.stop(); else Run.skip(); };
 $('#rStop').onclick=()=>Run.stop();
 $('#rPlus').onclick=()=>Run.adjust(0.5);
 $('#rMinus').onclick=()=>Run.adjust(-0.5);
+$('#rIncPlus').onclick=()=>Run.adjustInc(1);
+$('#rIncMinus').onclick=()=>Run.adjustInc(-1);
 
 /* ---------- övrigt ---------- */
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
@@ -575,7 +645,7 @@ $('#btnCopyLog').onclick=()=>{ navigator.clipboard?.writeText($('#log').innerTex
 $('#btnClearLog').onclick=()=>$('#log').innerHTML='';
 
 if(!navigator.bluetooth) $('#nobt').style.display='block';
-bindSettings(); renderPresets(); renderPrograms();
+bindSettings(); renderPresets(); renderPrograms(); renderIncline();
 log('Redo. Kontrollsumma-test: start = '+hex(fsFrame(1))+' · 12 km/h = '+hex(fsFrame(2,120)));
 </script>
 </body>
